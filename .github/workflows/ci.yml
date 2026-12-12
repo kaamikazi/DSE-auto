@@ -64,3 +64,15 @@ jobs:
           mypy --strict --no-incremental app/core/config.py
           app/core/database_identity.py app/brokers/base.py
           app/services/minimal_v1.py tests/test_public_ci_safety.py
+
+      # The focused steps above stay as the fast, explicit public-safety gate. These cover the
+      # rest of the backend: every test that needs no external PostgreSQL/Redis service (those
+      # skip themselves), lint for all backend code, and strict typing for the whole app.
+      - name: Full backend test suite
+        run: pytest -rs
+
+      - name: Ruff lint (backend app and tests)
+        run: ruff check app tests
+
+      - name: Strict mypy (backend app)
+        run: mypy --strict --no-incremental app

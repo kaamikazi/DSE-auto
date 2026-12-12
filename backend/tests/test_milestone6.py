@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -360,6 +361,9 @@ def test_campaign_analytics_separates_operational_effects() -> None:
     )
     assert metrics["maximum_drawdown"] < 0
     assert metrics["profit_factor"] == 2
+    no_losses = campaign_metrics([100, 101], [100, 100], [{"pnl": 10}])
+    assert no_losses["profit_factor"] == "infinite_no_losing_closed_trade"
+    json.dumps(no_losses, allow_nan=False)
     assert metrics["execution_effects"]["partial_fill_cost"] == 1
     assert metrics["interpretation"].startswith("Short paper campaigns")
 

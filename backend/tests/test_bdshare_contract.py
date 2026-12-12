@@ -1,15 +1,17 @@
 from datetime import date
 from decimal import Decimal
+from types import ModuleType
 from unittest.mock import MagicMock, patch
 
 import pandas as pd  # type: ignore[import-untyped]
+import pytest
 
 from app.data.providers.bdshare_provider import BDShareProvider
 
 
 def test_bdshare_package_contract_methods() -> None:
     """Verify that the installed bdshare package has the required public API contract."""
-    import bdshare  # type: ignore[import-untyped]
+    bdshare = pytest.importorskip("bdshare", reason="install the providers extra")
 
     assert hasattr(bdshare, "get_current_trading_code")
     assert hasattr(bdshare, "get_hist_data")
@@ -19,7 +21,9 @@ def test_bdshare_package_contract_methods() -> None:
 
 
 @patch("bdshare.get_current_trading_code")
-def test_bdshare_get_symbols_contract(mock_get_symbols: MagicMock) -> None:
+def test_bdshare_get_symbols_contract(
+    mock_get_symbols: MagicMock, bdshare_module: ModuleType
+) -> None:
     # Sanitized sample response for get_current_trading_code
     sample_df = pd.DataFrame({"symbol": ["GP", "BRACBANK", "SQURPHARMA"]})
     mock_get_symbols.return_value = sample_df
@@ -31,7 +35,7 @@ def test_bdshare_get_symbols_contract(mock_get_symbols: MagicMock) -> None:
 
 
 @patch("bdshare.get_hist_data")
-def test_bdshare_get_history_contract(mock_get_hist: MagicMock) -> None:
+def test_bdshare_get_history_contract(mock_get_hist: MagicMock, bdshare_module: ModuleType) -> None:
     # Sanitized sample response for get_hist_data
     sample_df = pd.DataFrame(
         {
@@ -63,7 +67,9 @@ def test_bdshare_get_history_contract(mock_get_hist: MagicMock) -> None:
 
 
 @patch("bdshare.get_current_trade_data")
-def test_bdshare_get_quote_contract_safety_check(mock_get_trade: MagicMock) -> None:
+def test_bdshare_get_quote_contract_safety_check(
+    mock_get_trade: MagicMock, bdshare_module: ModuleType
+) -> None:
     # Sanitized sample response for get_current_trade_data
     # Public trade price scroll does not include an exchange execution timestamp
     sample_df = pd.DataFrame(

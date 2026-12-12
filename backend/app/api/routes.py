@@ -288,9 +288,13 @@ def backtest(
         report["data_quality_evidence"] = quality_evidence
         report["strategy_results_visible"] = bool(quality_evidence["passed"])
         if not quality_evidence["passed"]:
+            # Withhold every strategy result, not only the headline ones: walk-forward and
+            # parameter-sensitivity runs carry the same returns, Sharpe and drawdowns.
             report["metrics"] = {}
             report["trades"] = []
             report["equity_curve"] = []
+            report["walk_forward"] = []
+            report["sensitivity"] = []
             report["result_withheld_reason"] = "Inline data-quality evidence did not pass"
         rule_set = db.scalar(
             select(MarketRuleSet)

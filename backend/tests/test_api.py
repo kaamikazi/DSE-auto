@@ -1,4 +1,10 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+
+import pytest
+
+import app.api.routes as routes
+from app.data.providers.mock import MockProvider
+from app.schemas.market import HistoricalBar, TimestampProvenance
 
 
 def test_startup_and_health(client) -> None:  # type: ignore[no-untyped-def]
@@ -34,6 +40,35 @@ def test_mock_backtest_endpoint(client) -> None:  # type: ignore[no-untyped-def]
     response = client.post("/api/v1/backtests", json={"symbol": "GP", "strategy": "buy_hold"})
     assert response.status_code == 200
     assert response.json()["assumptions"]["next_bar_execution"] is True
+
+
+class _UnknownTimestampProvider(MockProvider):
+    """Mock history whose timestamps have no provenance, so inline quality evidence fails."""
+
+    def get_history(self, symbol: str, start: date, end: date) -> list[HistoricalBar]:
+        return [
+            bar.model_copy(update={"timestamp_provenance": TimestampProvenance.UNKNOWN})
+            for bar in super().get_history(symbol, start, end)
+        ]
+
+
+def test_backtest_withholds_every_strategy_result_when_quality_fails(  # type: ignore[no-untyped-def]
+    client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(routes, "create_provider", lambda *_: _UnknownTimestampProvider())
+    response = client.post(
+        "/api/v1/backtests",
+        json={"symbol": "GP", "strategy": "ma_crossover", "parameters": {"fast": 20, "slow": 50}},
+    )
+    assert response.status_code == 200
+    report = response.json()
+    assert report["strategy_results_visible"] is False
+    assert report["result_withheld_reason"]
+    assert report["metrics"] == {}
+    assert report["trades"] == []
+    assert report["equity_curve"] == []
+    assert report["walk_forward"] == []
+    assert report["sensitivity"] == []
 
 
 def test_order_market_facts_are_rederived_server_side(client, auth_headers) -> None:  # type: ignore[no-untyped-def]

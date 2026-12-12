@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.core.database import Base
+from app.core.database import Base, engine
 from app.data.adapters.certification import certify_adapter, provider_may_activate
 from app.data.providers.fake_certified import FakeCertifiedFeedAdapter
 from app.models import (
@@ -29,6 +29,13 @@ from app.services.qualification import calculate_qualification
 from app.services.recovery_bundle import create_recovery_bundle, verify_recovery_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _session_database_path() -> Path:
+    """The SQLite file the ``db`` fixture just created, not an untracked local leftover."""
+    database = engine.url.database
+    assert database, "tests expect a file-backed SQLite database"
+    return Path(database)
 
 
 def test_legacy_audit_writes_have_monotonic_ordering(db: Session) -> None:
@@ -203,7 +210,7 @@ def test_clean_machine_bundle_excludes_secrets_and_restores(db: Session, tmp_pat
     bundle = tmp_path / "recovery.zip"
     result = create_recovery_bundle(
         ROOT,
-        Path(__file__).parent / "test.db",
+        _session_database_path(),
         bundle,
         evidence_roots=(),
     )
@@ -221,7 +228,7 @@ def test_clean_machine_bundle_excludes_secrets_and_restores(db: Session, tmp_pat
 def test_modified_recovery_manifest_payload_fails_closed(db: Session, tmp_path: Path) -> None:
     del db
     bundle = tmp_path / "recovery.zip"
-    create_recovery_bundle(ROOT, Path(__file__).parent / "test.db", bundle)
+    create_recovery_bundle(ROOT, _session_database_path(), bundle)
     extracted = tmp_path / "tampered"
     with zipfile.ZipFile(bundle) as archive:
         archive.extractall(extracted)

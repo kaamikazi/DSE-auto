@@ -50,3 +50,9 @@ ignore = ["B008", "E501"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+
+# bdshare is an optional, untyped provider extra. Treat it the same way whether or not it is
+# installed, so `mypy --strict app` gives one answer on a plain test install and a full one.
+[[tool.mypy.overrides]]
+module = ["bdshare", "bdshare.*"]
+ignore_missing_imports = true

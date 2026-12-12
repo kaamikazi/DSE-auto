@@ -37,7 +37,7 @@ class BDShareProvider(MarketDataProvider):
                 raise ValueError("Custom CA bundle does not exist")
             os.environ["REQUESTS_CA_BUNDLE"] = str(ca_bundle.resolve())
         module = self._module()
-        from bdshare.util import vars as provider_vars  # type: ignore[import-untyped]
+        from bdshare.util import vars as provider_vars
 
         provider_vars.DSE_URL = primary_endpoint.rstrip("/") + "/"
         provider_vars.DSE_ALT_URL = secondary_endpoint.rstrip("/") + "/"
@@ -60,7 +60,7 @@ class BDShareProvider(MarketDataProvider):
     @staticmethod
     def _module() -> Any:
         try:
-            import bdshare  # type: ignore[import-untyped]
+            import bdshare
         except ImportError as exc:
             raise DataProviderError(
                 "bdshare is not installed; install the providers extra"
