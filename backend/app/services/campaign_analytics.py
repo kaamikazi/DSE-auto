@@ -60,7 +60,10 @@ def campaign_metrics(
         "sharpe": sharpe,
         "sortino": sortino,
         "calmar": calmar,
-        "profit_factor": wins / losses if losses else (None if not wins else float("inf")),
+        # Same sentinel as the research reports: ``float("inf")`` is not valid JSON.
+        "profit_factor": wins / losses
+        if losses
+        else (None if not wins else "infinite_no_losing_closed_trade"),
         "expectancy": mean(pnl) if pnl else 0.0,
         "turnover": float(values.get("turnover", 0.0)),
         "fees": float(values.get("fees", 0.0)),
