@@ -78,7 +78,12 @@ def test_csv_missing_column_rejected(tmp_path) -> None:  # type: ignore[no-untyp
 
 
 def test_installed_real_provider_contracts_are_recognized() -> None:
+    pytest.importorskip("bdshare", reason="install the providers extra")
     assert BDShareProvider().health_check()["healthy"] is True
     status = BDFinanceProvider().health_check()
     assert status["healthy"] is False
-    assert "typing facade" in str(status["error"])
+    # Whether the repository's typing facade is importable depends on how pytest was
+    # launched (``python -m pytest`` puts ``backend/`` on sys.path, plain ``pytest`` does
+    # not). Either way no published bdfinance runtime is present, so it must stay unhealthy.
+    error = str(status["error"])
+    assert "typing facade" in error or "bdfinance is not installed" in error

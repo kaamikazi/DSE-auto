@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import ModuleType
 
 import pytest
 from sqlalchemy.orm import Session
@@ -79,7 +80,9 @@ def test_csv_data_cannot_approve_order(db: Session) -> None:
 
 
 # 3. A quote without a trustworthy timestamp cannot approve an order
-def test_quote_without_trustworthy_timestamp_cannot_approve_order(db: Session) -> None:
+def test_quote_without_trustworthy_timestamp_cannot_approve_order(
+    db: Session, bdshare_module: ModuleType
+) -> None:
     seed(db)
     payload = proposal(idempotency_key="bdshare-approve-test")
 
@@ -93,7 +96,7 @@ def test_quote_without_trustworthy_timestamp_cannot_approve_order(db: Session) -
 
 
 # 4. Failover cannot silently downgrade from an approval-safe provider to an approval-unsafe provider
-def test_failover_downgrade_rejection(db: Session) -> None:
+def test_failover_downgrade_rejection(db: Session, bdshare_module: ModuleType) -> None:
     seed(db)
     payload = proposal(idempotency_key="failover-downgrade-test")
 
