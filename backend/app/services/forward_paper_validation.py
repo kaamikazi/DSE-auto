@@ -259,17 +259,16 @@ class RunnerLock:
             handle.flush()
         handle.seek(0)
         try:
-            if os.name == "nt":
+            # ``sys.platform`` (unlike ``os.name``) lets mypy check the right branch on
+            # each operating system without platform-specific ``type: ignore`` comments.
+            if sys.platform == "win32":
                 import msvcrt
 
                 msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
             else:
                 import fcntl
 
-                fcntl.flock(  # type: ignore[attr-defined]
-                    handle.fileno(),
-                    fcntl.LOCK_EX | fcntl.LOCK_NB,  # type: ignore[attr-defined]
-                )
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             handle.close()
             raise ForwardValidationError(
@@ -299,17 +298,14 @@ class RunnerLock:
         if self._handle is None:
             return
         self._handle.seek(0)
-        if os.name == "nt":
+        if sys.platform == "win32":
             import msvcrt
 
             msvcrt.locking(self._handle.fileno(), msvcrt.LK_UNLCK, 1)
         else:
             import fcntl
 
-            fcntl.flock(  # type: ignore[attr-defined]
-                self._handle.fileno(),
-                fcntl.LOCK_UN,  # type: ignore[attr-defined]
-            )
+            fcntl.flock(self._handle.fileno(), fcntl.LOCK_UN)
         self._handle.close()
         self._handle = None
 
